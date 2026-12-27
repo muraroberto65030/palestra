@@ -570,6 +570,25 @@ export default function GymHomePage() {
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
+      {/* Loading screen bloccante durante il salvataggio / sincronizzazione sul DB */}
+      {syncState.status === "syncing" && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-[2px]"
+          role="status"
+          aria-live="polite"
+          aria-label="Salvataggio in corso"
+        >
+          <div className="flex flex-col items-center gap-3 rounded-2xl border border-slate-800 bg-slate-900/95 px-6 py-5 shadow-2xl">
+            <div className="relative flex h-12 w-12 items-center justify-center">
+              <div className="h-12 w-12 animate-spin rounded-full border-4 border-slate-700 border-t-sky-400" />
+            </div>
+            <p className="text-xs font-semibold text-slate-200">
+              {syncState.message || "Salvataggio in corso..."}
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* Top Bar */}
       <header className="border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
@@ -670,33 +689,27 @@ export default function GymHomePage() {
               </button>
             </div>
 
-            {/* Indicatore Stato Database Cloud + Pulsante Sincronizzazione Manuale */}
+            {/* Indicatore Stato Database Cloud (solo icona: rotella in sync / nuvoletta verde) */}
             <button
               type="button"
               onClick={handleManualCloudSync}
-              className={`flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition ${
+              className={`flex items-center justify-center rounded-xl border px-2.5 py-2 text-xs font-bold transition ${
                 syncState.status === "synced"
                   ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20"
                   : syncState.status === "syncing"
                   ? "border-sky-500/35 bg-sky-500/10 text-sky-300"
                   : "border-amber-500/40 bg-amber-500/15 text-amber-300 hover:bg-amber-500/25"
               }`}
-              title={`${syncState.message} — Clicca per unire e sincronizzare i dati del dispositivo col database Cloud`}
+              title={`${syncState.message} — Clicca per sincronizzare col database Cloud`}
+              aria-label={syncState.message}
             >
               {syncState.status === "syncing" ? (
-                <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                <RefreshCw className="h-4 w-4 animate-spin text-sky-400" />
               ) : syncState.status === "synced" ? (
-                <Cloud className="h-3.5 w-3.5 text-emerald-400" />
+                <Cloud className="h-4 w-4 text-emerald-400" />
               ) : (
-                <CloudOff className="h-3.5 w-3.5 text-amber-400" />
+                <CloudOff className="h-4 w-4 text-amber-400" />
               )}
-              <span>
-                {syncState.status === "synced"
-                  ? "DB Cloud OK"
-                  : syncState.status === "syncing"
-                  ? "Sync Cloud..."
-                  : "Sync DB"}
-              </span>
             </button>
 
             <button
@@ -743,14 +756,14 @@ export default function GymHomePage() {
               </>
             )}
 
-            {/* Pulsante Logout */}
+            {/* Pulsante Logout (solo icona) */}
             <button
               onClick={handleLogout}
-              className="flex items-center gap-1.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs font-bold text-rose-300 transition hover:bg-rose-500/20"
-              title="Esci dalla sessione corrente"
+              className="flex items-center justify-center rounded-xl border border-rose-500/30 bg-rose-500/10 px-2.5 py-2 text-xs font-bold text-rose-300 transition hover:bg-rose-500/20"
+              title="Logout — Esci dalla sessione corrente"
+              aria-label="Logout"
             >
               <LogOut className="h-4 w-4" />
-              <span>Logout</span>
             </button>
           </div>
         </div>
