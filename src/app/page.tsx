@@ -558,7 +558,7 @@ export default function GymHomePage() {
   const currentAthlete =
     db.athletes.find((a) => a.id === effectiveAthleteId) || db.athletes[0];
   const currentAthleteCards = db.cards.filter(
-    (c) => c.athleteId === currentAthlete?.id
+    (c) => c.athleteId === currentAthlete?.id && !c.archived
   );
   const selectedWorkoutCard =
     currentAthleteCards.find((c) => c.id === activeCardIdForWorkout) ||

@@ -117,6 +117,30 @@ export default function DailyWorkoutTracker({
   const [exercisePage, setExercisePage] = useState<number>(1);
   const [showSummaryTable, setShowSummaryTable] = useState<boolean>(false);
 
+  // Gestione tasto "Indietro" del browser / smartphone (Android/iOS)
+  useEffect(() => {
+    const handlePopState = () => {
+      if (mode !== "cover") {
+        setMode("cover");
+      } else if (showSummaryTable) {
+        setShowSummaryTable(false);
+      }
+    };
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, [mode, showSummaryTable]);
+
+  const openTrackerMode = (nextMode: TrackerMode) => {
+    if (
+      typeof window !== "undefined" &&
+      mode === "cover" &&
+      nextMode !== "cover"
+    ) {
+      window.history.pushState({ gymTrackerMode: nextMode }, "");
+    }
+    setMode(nextMode);
+  };
+
   // Gestione Swipe Touch sinistra/destra
   const touchStartXRef = useRef<number | null>(null);
   const touchStartYRef = useRef<number | null>(null);
@@ -573,7 +597,7 @@ export default function DailyWorkoutTracker({
       setSelectedDayId(suggestedDay);
     }
     setSelectedDate(todayIso);
-    setMode("setup");
+    openTrackerMode("setup");
   };
 
   /**
@@ -636,7 +660,7 @@ export default function DailyWorkoutTracker({
     setRestRemaining(null);
     markSaved(`Avviato ${activeDay.name} (Serie azzerate a 0)`);
     setExercisePage(1);
-    setMode("training");
+    openTrackerMode("training");
   };
 
   // Gestori Touch Swipe Sinistra / Destra per la modalità "training"
@@ -816,7 +840,7 @@ export default function DailyWorkoutTracker({
                                 setSelectedDayId(day.id);
                                 setSelectedDate(sess.date);
                                 setExercisePage(1);
-                                setMode("training");
+                                openTrackerMode("training");
                               }}
                               className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 font-mono text-xs font-bold text-sky-300 hover:border-sky-500"
                               title="Apri e rivedi questa sessione"
@@ -900,9 +924,10 @@ export default function DailyWorkoutTracker({
             <button
               type="button"
               onClick={() => setMode("cover")}
-              className="rounded-xl border border-slate-800 bg-slate-950 px-3 py-1.5 text-xs font-bold text-slate-300 hover:text-white"
+              className="flex items-center gap-1 rounded-xl border border-slate-800 bg-slate-950 px-3 py-1.5 text-xs font-bold text-slate-300 transition hover:border-sky-500/50 hover:text-white"
             >
-              Annulla
+              <ChevronLeft className="h-4 w-4 text-sky-400" />
+              Indietro
             </button>
           </div>
 
@@ -1116,22 +1141,48 @@ export default function DailyWorkoutTracker({
             </div>
           </div>
 
-          {/* Pulsante Conferma e Inizia Allenamento */}
-          <button
-            type="button"
-            onClick={handleConfirmAndStartWorkout}
-            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-sky-500 py-4 text-base font-extrabold text-slate-950 shadow-xl shadow-sky-500/20 transition hover:bg-sky-400 active:scale-[0.99]"
-          >
-            <Play className="h-5 w-5 fill-current" />
-            Conferma e Inizia {activeDay.name} (Pagina 1)
-            <ChevronRight className="h-5 w-5" />
-          </button>
+          {/* Pulsanti Indietro / Conferma e Inizia Allenamento */}
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setMode("cover")}
+              className="flex items-center justify-center gap-1.5 rounded-2xl border border-slate-800 bg-slate-950 px-4 py-4 text-sm font-extrabold text-slate-300 transition hover:border-slate-700 hover:text-white active:scale-[0.99]"
+            >
+              <ChevronLeft className="h-4 w-4" />
+              Indietro
+            </button>
+            <button
+              type="button"
+              onClick={handleConfirmAndStartWorkout}
+              className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-sky-500 py-4 text-base font-extrabold text-slate-950 shadow-xl shadow-sky-500/20 transition hover:bg-sky-400 active:scale-[0.99]"
+            >
+              <Play className="h-5 w-5 fill-current" />
+              Conferma e Inizia {activeDay.name}
+              <ChevronRight className="h-5 w-5" />
+            </button>
+          </div>
         </div>
       )}
 
       {/* =====================================================================
           FASE 3: ALLENAMENTO ATTIVO (PAGINA 1..N CON SWIPE SINISTRA / DESTRA)
           ===================================================================== */}
+      {mode === "training" && !currentExercise && (
+        <div className="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/90 p-6 text-center shadow-xl">
+          <p className="text-sm font-semibold text-slate-300">
+            Nessun esercizio presente in {activeDay?.name || "questa giornata"}.
+          </p>
+          <button
+            type="button"
+            onClick={() => setMode("cover")}
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-700 bg-slate-950 px-4 py-2.5 text-xs font-extrabold text-white transition hover:border-sky-500/50"
+          >
+            <ChevronLeft className="h-4 w-4 text-sky-400" />
+            Indietro alla Copertina
+          </button>
+        </div>
+      )}
+
       {mode === "training" && currentExercise && (
         <>
           {/* Barra di navigazione Pagine Esercizi (1..N) + Ritorno a Copertina */}
@@ -1141,9 +1192,10 @@ export default function DailyWorkoutTracker({
                 type="button"
                 onClick={() => setMode("cover")}
                 className="flex shrink-0 items-center gap-1 rounded-xl border border-slate-800 bg-slate-950 px-3 py-1.5 text-xs font-extrabold text-slate-300 transition hover:border-sky-500/50 hover:text-white"
+                title="Torna indietro alla Copertina"
               >
-                <BookOpen className="h-3.5 w-3.5 text-sky-400" />
-                Copertina
+                <ChevronLeft className="h-3.5 w-3.5 text-sky-400" />
+                Indietro
               </button>
 
               {/* Numeri Esercizi 1..N con colore in base alle serie completate */}
@@ -2102,9 +2154,10 @@ export default function DailyWorkoutTracker({
               <button
                 type="button"
                 onClick={() => setShowSummaryTable(false)}
-                className="ml-2 text-xs font-semibold text-slate-400 hover:text-white"
+                className="ml-1 flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs font-bold text-slate-300 transition hover:border-sky-500/50 hover:text-white"
               >
-                Chiudi
+                <ChevronLeft className="h-3.5 w-3.5 text-sky-400" />
+                Indietro
               </button>
             </div>
           </div>
@@ -2226,6 +2279,17 @@ export default function DailyWorkoutTracker({
                 })}
               </tbody>
             </table>
+          </div>
+
+          <div className="mt-3 flex justify-end">
+            <button
+              type="button"
+              onClick={() => setShowSummaryTable(false)}
+              className="flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-950 px-4 py-2 text-xs font-bold text-slate-200 transition hover:border-sky-500/50 hover:text-white"
+            >
+              <ChevronLeft className="h-4 w-4 text-sky-400" />
+              Indietro alla Copertina
+            </button>
           </div>
         </div>
       )}
